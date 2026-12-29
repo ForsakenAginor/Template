@@ -1,4 +1,3 @@
-using Sirenix.OdinInspector;
 using Source.Scripts.DI.Services.Game.FSE;
 using UnityEngine;
 using Zenject;
@@ -19,13 +18,13 @@ namespace Source.Scripts.Cheats
         }
 
 
-        [Button]
+        //[Button]
         private void PlayDamageEffect()
         {
             _healthVignette.PlayDamageEffect();
         }
 
-        [Button]
+        //[Button]
         private void PlayDamageNoiceEffect(float strength)
         {
             _noiceEffect.SetEffectStrength(strength);

@@ -1,12 +1,12 @@
 using System.Collections.Generic;
-using Sirenix.OdinInspector;
+using AYellowpaper.SerializedCollections;
 using UnityEngine;
 
 namespace Source.Scripts.Utility.Configuration
 {
-    public abstract class SerializedConfiguration<T1, T2> : SerializedScriptableObject
+    public abstract class SerializedConfiguration<T1, T2> : ScriptableObject
     {
-        [SerializeField] private Dictionary<T1, T2> _data = new Dictionary<T1, T2>();
+        [SerializeField, SerializedDictionary] private SerializedDictionary<T1, T2> _data = new SerializedDictionary<T1, T2>();
 
         protected IReadOnlyDictionary<T1, T2> Data => _data;
 

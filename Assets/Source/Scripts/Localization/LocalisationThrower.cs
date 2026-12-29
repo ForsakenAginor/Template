@@ -1,4 +1,3 @@
-using Sirenix.OdinInspector;
 using UnityEngine;
 
 namespace Source.Scripts.Localization
@@ -11,7 +10,7 @@ namespace Source.Scripts.Localization
         }
 
 #if UNITY_EDITOR
-        [Button]
+        //[Button]
         private void ToEnglish()
         {
             string language = "en";
@@ -19,7 +18,7 @@ namespace Source.Scripts.Localization
             localizationInitializer.ApplyLocalization(language);
         }
 
-        [Button]
+        //[Button]
         private void ToRussian()
         {
             string language = "ru";
@@ -27,7 +26,7 @@ namespace Source.Scripts.Localization
             localizationInitializer.ApplyLocalization(language);
         }
 
-        [Button]
+        //[Button]
         private void ToTurkish()
         {
             string language = "tr";
