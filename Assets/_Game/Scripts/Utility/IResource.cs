@@ -1,4 +1,4 @@
-﻿using R3;
+using R3;
 
 namespace Source.Scripts.Utility
 {
@@ -7,5 +7,7 @@ namespace Source.Scripts.Utility
         public Observable<int> ResourceAmount { get; }
 
         public int Maximum { get; }
+
+        public int Current { get; }
     }
 }

@@ -1,9 +1,10 @@
-using System.Collections.Generic;
+using System.Collections;
+using Cysharp.Threading.Tasks;
 using Source.Scripts.AudioLogic;
 using Source.Scripts.DI.Services.Boot;
 using Source.Scripts.DI.Services.Game.FSE;
 using Source.Scripts.General;
-using Source.Scripts.SaveSystem;
+using Source.Scripts.SaveSystem.Services;
 using UnityEngine;
 using UnityEngine.UI;
 using Zenject;
@@ -15,28 +16,33 @@ namespace Source.Scripts.EntryPoint
         [Header("Other")]
         [SerializeField] private AudioSaveLoadService _soundInitializer;
         [SerializeField] private Button _closeButton;
+
         private ISceneChanger _sceneChanger;
-        private SaveDataProvider _saveDataProvider;
-        private List<IDataSaveLoadService> _saveLoadServices = new();
+        private GameSaveService _gameSaveService;
+        private GameSaveRequestAggregator _saveRequests;
+        private bool _isLeaving;
         private HealthVignetteEffect _healthVignette;
         private NoiceVignetteEffect _noiceVignette;
 
         [Inject]
-        public void Construct(ISceneChanger sceneChanger, SaveDataProvider saveDataProvider, HealthVignetteEffect healthVignette, NoiceVignetteEffect noiceVignette)
+        public void Construct(ISceneChanger sceneChanger,
+            GameSaveService gameSaveService, GameSaveRequestAggregator saveRequests,
+            HealthVignetteEffect healthVignette, NoiceVignetteEffect noiceVignette)
         {
             _sceneChanger = sceneChanger;
-            _saveDataProvider = saveDataProvider;
+            _gameSaveService = gameSaveService;
+            _saveRequests = saveRequests;
             _healthVignette = healthVignette;
             _noiceVignette = noiceVignette;
 
             _healthVignette.Enable();
             _noiceVignette.Enable();
-            _saveLoadServices.Add(_soundInitializer);
         }
 
-        private void Start()
+        private IEnumerator Start()
         {
-            LoadData();
+            yield return _gameSaveService.Load(destroyCancellationToken, _soundInitializer);
+            _saveRequests.Start();
 
             _closeButton.onClick.AddListener(OnCloseButtonClick);
             _sceneChanger.FadeOut();
@@ -45,38 +51,40 @@ namespace Source.Scripts.EntryPoint
 
         private void OnDestroy()
         {
+            _saveRequests?.Stop();
             _healthVignette.Disable();
             _noiceVignette.Disable();
             _closeButton.onClick.RemoveListener(OnCloseButtonClick);
         }
 
-        private void SaveData()
-        {
-            foreach (var service in _saveLoadServices)
-            {
-                service.Save();
-            }
-
-            _saveDataProvider.Save();
-        }
-
-        private void LoadData()
-        {
-            foreach (var service in _saveLoadServices)
-            {
-                service.Init(_saveDataProvider.PlayerSavedData);
-            }
-
-            foreach (var service in _saveLoadServices)
-            {
-                service.Load();
-            }
-        }
-
         private void OnCloseButtonClick()
         {
-            SaveData();
-            _sceneChanger.LoadScene(Scenes.Menu.ToString());
+            if (_isLeaving)
+                return;
+
+            _isLeaving = true;
+            ChangeSceneAsync().Forget();
+        }
+
+        private async UniTask ChangeSceneAsync()
+        {
+            _saveRequests.Stop();
+
+            try
+            {
+                await _gameSaveService.SaveAndStopAsync();
+                _sceneChanger.LoadScene(Scenes.Menu.ToString());
+            }
+            catch
+            {
+                if (this != null)
+                {
+                    _isLeaving = false;
+                    _saveRequests.Start();
+                }
+
+                throw;
+            }
         }
     }
 }

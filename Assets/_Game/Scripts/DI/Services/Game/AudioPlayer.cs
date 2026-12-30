@@ -8,67 +8,63 @@ namespace Source.Scripts.DI.Services.Game
 {
     public class AudioPlayer : MonoBehaviour
     {
-        [Header("Queue logic")]
-        private readonly int _maxSimultaneousSounds = 10;
-        private readonly Queue<AudioSource> _audioSources = new Queue<AudioSource>();
-        //private readonly Dictionary<AudioSource, WaitWhileCached> _cachedWaitWhiles = new Dictionary<AudioSource, WaitWhileCached>();
         [SerializeField] private AudioSource[] _audioSourcesArray;
-        
-        
+        [SerializeField] private AudioSource[] _prioritySources = Array.Empty<AudioSource>();
+
+        private readonly Queue<AudioSource> _audioSources = new();
+        private readonly Queue<AudioSource> _priorityPool = new();
 
         private void Awake()
         {
-            if (_audioSourcesArray.Length != _maxSimultaneousSounds)
-                throw new Exception("audioSources amount is not correct");
-
-            for (int i = 0; i < _maxSimultaneousSounds; i++)
+            foreach (AudioSource source in _audioSourcesArray ?? Array.Empty<AudioSource>())
             {
-                _audioSources.Enqueue(_audioSourcesArray[i]);
-                //_cachedWaitWhiles.Add(_audioSourcesArray[i], new WaitWhileCached(() => false));
+                if (source != null && _audioSources.Contains(source) == false)
+                    _audioSources.Enqueue(source);
+            }
+
+            foreach (AudioSource source in _prioritySources ?? Array.Empty<AudioSource>())
+            {
+                if (source != null && _audioSources.Contains(source) == false && _priorityPool.Contains(source) == false)
+                    _priorityPool.Enqueue(source);
             }
         }
 
-        private void PlaySound(AudioClip clip, float volumeMultiplier = 1f, bool isRandomPitch = false)
+        public void PlaySound(AudioClip clip, float volumeMultiplier = 1f, bool isRandomPitch = false, bool isImportant = false)
         {
-            if (volumeMultiplier > 1f)
-                throw new NotImplementedException();
-            if (_audioSources.Count == 0)
+            if (clip == null || volumeMultiplier == 0f)
                 return;
 
-            AudioSource source = _audioSources.Dequeue();
+            if (volumeMultiplier < 0f || volumeMultiplier > 1f)
+                throw new ArgumentOutOfRangeException(nameof(volumeMultiplier));
+
+            Queue<AudioSource> pool = isImportant && _priorityPool.Count > 0 ? _priorityPool : _audioSources;
+
+            if (pool.TryDequeue(out AudioSource source) == false)
+                return;
+
+            float volume = source.volume;
+            float pitch = source.pitch;
             source.clip = clip;
+            source.volume = volume * volumeMultiplier;
 
             if (isRandomPitch)
                 source.pitch = Random.Range(0.75f, 1.15f);
 
-            if (volumeMultiplier != 1f)
-                source.volume = source.volume * volumeMultiplier;
-
             source.Play();
-            //StartCoroutine(ReturnToPool(source, volumeMultiplier));
-            ReturnToPoolAsync(source, volumeMultiplier);
+            ReturnToPoolAsync(source, volume, pitch, pool).Forget();
         }
 
-        /*
-        private IEnumerator ReturnToPool(AudioSource source, float volumeMultiplier)
+        private async UniTask ReturnToPoolAsync(AudioSource source, float volume, float pitch, Queue<AudioSource> pool)
         {
-            _cachedWaitWhiles[source].UpdateCondition(() => source.isPlaying);
-            yield return _cachedWaitWhiles[source];
-            source.pitch = 1f;
-            source.volume = source.volume / volumeMultiplier;
-            _audioSources.Enqueue(source);
-        }
-        */
+            while (source != null && source.isPlaying)
+                await UniTask.NextFrame(cancellationToken: destroyCancellationToken);
 
-        private async UniTaskVoid ReturnToPoolAsync(AudioSource source, float volumeMultiplier)
-        {
-            while (source.isPlaying)
-            {
-                await UniTask.NextFrame(destroyCancellationToken);
-            }
-            source.pitch = 1f;
-            source.volume = source.volume / volumeMultiplier;
-            _audioSources.Enqueue(source);
+            if (source == null)
+                return;
+
+            source.pitch = pitch;
+            source.volume = volume;
+            pool.Enqueue(source);
         }
     }
 }

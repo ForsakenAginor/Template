@@ -1,9 +1,12 @@
-﻿namespace Source.Scripts.SaveSystem
+using System.Threading;
+using Cysharp.Threading.Tasks;
+
+namespace Source.Scripts.SaveSystem
 {
     public interface ISaveLoadService
     {
-        public string GetSavedInfo();
+        public UniTask<string> GetSavedInfoAsync(CancellationToken cancellationToken);
 
-        public void SaveInfo(string value);
+        public UniTask SaveInfoAsync(string value, CancellationToken cancellationToken);
     }
 }

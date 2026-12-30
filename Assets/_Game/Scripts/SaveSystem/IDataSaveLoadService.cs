@@ -1,4 +1,6 @@
-﻿namespace Source.Scripts.SaveSystem
+using System.Collections;
+
+namespace Source.Scripts.SaveSystem
 {
     public interface IDataSaveLoadService
     {
@@ -10,6 +12,6 @@
 
         public void Save();
 
-        public void Load();
+        public IEnumerator Load();
     }
 }

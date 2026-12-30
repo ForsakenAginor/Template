@@ -1,4 +1,4 @@
-﻿using Source.Scripts.DI.Services.Game;
+using Source.Scripts.DI.Services.Game;
 using Source.Scripts.DI.Services.Game.FSE;
 using Source.Scripts.DI.Services.Global;
 using Source.Scripts.Utility.Pools;
@@ -24,6 +24,7 @@ namespace Source.Scripts.DI.Installers
 
         public override void InstallBindings()
         {
+            SaveSystemInstaller.Install(Container);
             BindInstantiateWrapper();
             BindPoolFactory();
             BindCoroutineRunner();
@@ -36,21 +37,9 @@ namespace Source.Scripts.DI.Installers
 
         private void BindTaskFactory()
         {
-            TaskFactory factory = Container.InstantiateComponent<TaskFactory>(gameObject);
-
-            Container
-                .Bind<ISceneCancellationTokenProvider>()
-                .To<TaskFactory>()
-                .FromInstance(factory)
-                .AsSingle();
-            
-            Container
-                .Bind<ITaskFactory>()
-                .To<TaskFactory>()
-                .FromInstance(factory)
-                .AsSingle();
+            Container.BindInterfacesTo<TaskFactory>().FromNewComponentOn(gameObject).AsSingle().NonLazy();
         }
-        
+
         private void BindNoiceVignetteEffect()
         {
             NoiceVignetteEffect effect = new NoiceVignetteEffect(_noiceVignetteEffect, _noiceVignetteMaterial);
@@ -136,28 +125,24 @@ namespace Source.Scripts.DI.Installers
 
         private void BindAudio()
         {
-            UIAudioPlayer uIAudioPlayer = Container.InstantiatePrefabForComponent<UIAudioPlayer>(_uiAudioPlayerPrefab);
-            MusicPlayer musicPlayer = Container.InstantiatePrefabForComponent<MusicPlayer>(_musicPlayerPrefab);
-            AudioPlayer audioPlayer = Container.InstantiatePrefabForComponent<AudioPlayer>(_audioPlayerPrefab);
-
             Container
                 .Bind<IUIAudioPlayer>()
                 .To<UIAudioPlayer>()
-                .FromInstance(uIAudioPlayer)
+                .FromComponentInNewPrefab(_uiAudioPlayerPrefab)
                 .AsSingle()
                 .NonLazy();
 
             Container
                 .Bind<IMusicPlayer>()
                 .To<MusicPlayer>()
-                .FromInstance(musicPlayer)
+                .FromComponentInNewPrefab(_musicPlayerPrefab)
                 .AsSingle()
                 .NonLazy();
 
             Container
                 .Bind<AudioPlayer>()
                 .To<AudioPlayer>()
-                .FromInstance(audioPlayer)
+                .FromComponentInNewPrefab(_audioPlayerPrefab)
                 .AsSingle()
                 .NonLazy();
         }

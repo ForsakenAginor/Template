@@ -1,4 +1,6 @@
-﻿using System;
+using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using Newtonsoft.Json;
 
 namespace Source.Scripts.SaveSystem
@@ -12,34 +14,31 @@ namespace Source.Scripts.SaveSystem
             _saveLoadService = saveLoadService != null ? saveLoadService : throw new ArgumentNullException(nameof(saveLoadService));
         }
 
-        public bool TryLoadData(out T data)
+        public async UniTask<T> LoadDataAsync(CancellationToken cancellationToken)
         {
-            data = default;
-            string jsonData = _saveLoadService.GetSavedInfo();
+            string json = await _saveLoadService.GetSavedInfoAsync(cancellationToken);
 
-            if (jsonData == null)
-                return false;
+            if (json == null)
+                return default;
 
-            data = JsonConvert.DeserializeObject<SerializableT>(jsonData).Content;
-            return true;
+            SerializableT document = JsonConvert.DeserializeObject<SerializableT>(json);
+
+            if (document == null)
+                throw new JsonSerializationException("Invalid save document.");
+
+            return document.Content;
         }
 
-        public void SaveData(T dataThatWillBeSaved)
+        public UniTask SaveDataAsync(T data, CancellationToken cancellationToken)
         {
-            SerializableT serializableT = new SerializableT()
+            cancellationToken.ThrowIfCancellationRequested();
+            SerializableT document = new() { Content = data };
+            string json = JsonConvert.SerializeObject(document, new JsonSerializerSettings
             {
-                Content = dataThatWillBeSaved,
-            };
-            string data = JsonConvert.SerializeObject(
-                serializableT,
-                Formatting.Indented,
-                new JsonSerializerSettings
-                {
-                    ReferenceLoopHandling = ReferenceLoopHandling.Ignore
-                }
-                );
+                ReferenceLoopHandling = ReferenceLoopHandling.Ignore
+            });
 
-            _saveLoadService.SaveInfo(data);
+            return _saveLoadService.SaveInfoAsync(json, cancellationToken);
         }
 
         [Serializable]

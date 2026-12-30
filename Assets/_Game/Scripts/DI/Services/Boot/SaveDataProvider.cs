@@ -1,25 +1,37 @@
-﻿using Source.Scripts.SaveSystem;
-using Zenject;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using Source.Scripts.SaveSystem;
 
 namespace Source.Scripts.DI.Services.Boot
 {
-    public class SaveDataProvider
+    public sealed class SaveDataProvider
     {
-        private readonly DataSerializer<SaveData> _dataSerializer;
-        private readonly SaveData _data;
+        private readonly DataSerializer<SaveData> _serializer;
 
-        [Inject]
-        public SaveDataProvider(DataSerializer<SaveData> dataSerializer)
+        public SaveDataProvider(DataSerializer<SaveData> serializer)
         {
-            _dataSerializer = dataSerializer;
-            _data = _dataSerializer.TryLoadData(out var loadedData) ? loadedData : new SaveData();
+            _serializer = serializer;
         }
 
-        public SaveData PlayerSavedData => _data;
+        public SaveData PlayerSavedData { get; private set; }
 
-        public void Save()
+        public async UniTask EnsureLoadedAsync(CancellationToken cancellationToken)
         {
-            _dataSerializer.SaveData(_data);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (PlayerSavedData != null)
+                return;
+
+            SaveData loaded = await _serializer.LoadDataAsync(cancellationToken);
+            PlayerSavedData ??= loaded ?? new SaveData();
+        }
+
+        public UniTask SaveAsync(CancellationToken cancellationToken)
+        {
+            if (PlayerSavedData == null)
+                throw new System.InvalidOperationException("Load the data before saving.");
+
+            return _serializer.SaveDataAsync(PlayerSavedData, cancellationToken);
         }
     }
 }

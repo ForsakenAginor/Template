@@ -1,4 +1,6 @@
-﻿using Source.Scripts.DI.Services.Boot;
+using Lean.Localization;
+using Source.Scripts.DI.Services.Boot;
+using Source.Scripts.Localization;
 using Source.Scripts.SaveSystem;
 using Source.Scripts.Utility.SeededRandom;
 using UnityEngine;
@@ -15,6 +17,8 @@ namespace Source.Scripts.DI.Installers
         {
             InitSceneChanger();
             BindSaveLoadService();
+            Container.Bind<LeanLocalization>().FromInstance(GetComponentInChildren<LeanLocalization>(true)).AsSingle();
+            Container.Bind<LanguageChanger>().AsSingle();
             BindConfigurations();
             BindSeededRandomSystem();
         }
@@ -52,16 +56,12 @@ namespace Source.Scripts.DI.Installers
 
         private void BindSaveLoadService()
         {
-            PlayerPrefsSaveLoadService saveService = new("SavedData");
-            DataSerializer<SaveData> serializer = new(saveService);
-            SaveDataProvider saveDataProvider = new(serializer);
-
-            Container
-                .Bind<SaveDataProvider>()
-                .To<SaveDataProvider>()
-                .FromInstance(saveDataProvider)
+            Container.Bind<ISaveLoadService>()
+                .To<PlayerPrefsSaveLoadService>()
                 .AsSingle()
-                .NonLazy();
+                .WithArguments(PlayerPrefsSaveLoadService.DefaultKey);
+            Container.Bind<DataSerializer<SaveData>>().AsSingle();
+            Container.Bind<SaveDataProvider>().AsSingle();
         }
     }
 }

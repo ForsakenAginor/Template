@@ -1,4 +1,4 @@
-﻿using Source.Scripts.DI.Services.Global;
+using Source.Scripts.DI.Services.Global;
 using UnityEngine;
 using Zenject;
 
@@ -13,6 +13,7 @@ namespace Source.Scripts.DI.Installers
 
         public override void InstallBindings()
         {
+            SaveSystemInstaller.Install(Container);
             BindInstantiateWrapper();
             BindCoroutineRunner();
             BindAudio();
@@ -43,20 +44,17 @@ namespace Source.Scripts.DI.Installers
 
         private void BindAudio()
         {
-            UIAudioPlayer uIAudioPlayer = Container.InstantiatePrefabForComponent<UIAudioPlayer>(_uiAudioPlayerPrefab);
-            MusicPlayer musicPlayer = Container.InstantiatePrefabForComponent<MusicPlayer>(_musicPlayerPrefab);
-
             Container
                 .Bind<IUIAudioPlayer>()
                 .To<UIAudioPlayer>()
-                .FromInstance(uIAudioPlayer)
+                .FromComponentInNewPrefab(_uiAudioPlayerPrefab)
                 .AsSingle()
                 .NonLazy();
 
             Container
                 .Bind<IMusicPlayer>()
                 .To<MusicPlayer>()
-                .FromInstance(musicPlayer)
+                .FromComponentInNewPrefab(_musicPlayerPrefab)
                 .AsSingle()
                 .NonLazy();
         }

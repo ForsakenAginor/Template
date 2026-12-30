@@ -17,7 +17,7 @@ namespace Source.Scripts.AudioLogic.Mixer
         {
             volume = Mathf.Clamp01(volume);
             float deciBellFactor = 20f;
-            float decibell = Mathf.Log10(volume) * deciBellFactor;
+            float decibell = Mathf.Log10(Mathf.Max(volume, 0.0001f)) * deciBellFactor;
             _audioMixer.SetFloat(group.ToString(), decibell);
         }
     }

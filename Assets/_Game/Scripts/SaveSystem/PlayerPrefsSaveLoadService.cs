@@ -1,11 +1,15 @@
-﻿using System;
+using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace Source.Scripts.SaveSystem
 {
     public class PlayerPrefsSaveLoadService : ISaveLoadService
     {
-        private readonly string _playerPrefsKey = nameof(_playerPrefsKey);
+        public const string DefaultKey = "SavedData";
+
+        private readonly string _playerPrefsKey;
 
         public PlayerPrefsSaveLoadService(string key)
         {
@@ -15,20 +19,23 @@ namespace Source.Scripts.SaveSystem
             _playerPrefsKey = key;
         }
 
-        public string GetSavedInfo()
+        public UniTask<string> GetSavedInfoAsync(CancellationToken cancellationToken)
         {
-            if (PlayerPrefs.HasKey(_playerPrefsKey) == false)
-                return null;
+            cancellationToken.ThrowIfCancellationRequested();
 
-            return PlayerPrefs.GetString(_playerPrefsKey);
+            string value = PlayerPrefs.HasKey(_playerPrefsKey) ? PlayerPrefs.GetString(_playerPrefsKey) : null;
+            return UniTask.FromResult(value);
         }
 
-        public void SaveInfo(string value)
+        public UniTask SaveInfoAsync(string value, CancellationToken cancellationToken)
         {
             if (string.IsNullOrEmpty(value))
                 throw new ArgumentNullException(nameof(value));
 
+            cancellationToken.ThrowIfCancellationRequested();
             PlayerPrefs.SetString(_playerPrefsKey, value);
+            PlayerPrefs.Save();
+            return UniTask.CompletedTask;
         }
     }
 }

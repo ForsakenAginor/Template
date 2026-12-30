@@ -1,20 +1,28 @@
-﻿using System;
+using System;
 
 namespace Source.Scripts.SaveSystem
 {
     [Serializable]
     public class SaveData
     {
-        public SaveData()
-        {
-            SelectedLanguage = "English";
-        }
+        public GameSettings GameSettings { get; set; } = new();
 
-        public ScreenSettings ScreenSettings { get; set; }
+        public PlayerData PlayerData { get; set; } = new();
+    }
 
-        public AudioSettings AudioSettings { get; set; }
+    [Serializable]
+    public class PlayerData
+    {
+    }
 
-        public string SelectedLanguage { get; set; }
+    [Serializable]
+    public class GameSettings
+    {
+        public string SelectedLanguage { get; set; } = "English";
+
+        public ScreenSettings ScreenSettings { get; set; } = new();
+
+        public AudioSettings AudioSettings { get; set; } = new();
     }
 
     [Serializable]
@@ -28,10 +36,10 @@ namespace Source.Scripts.SaveSystem
     [Serializable]
     public class AudioSettings
     {
-        public float MasterVolume { get; set; }
+        public float MasterVolume { get; set; } = 0.8f;
 
-        public float EffectsVolume { get; set; }
+        public float EffectsVolume { get; set; } = 0.5f;
 
-        public float MusicVolume { get; set; }
+        public float MusicVolume { get; set; } = 0.4f;
     }
 }

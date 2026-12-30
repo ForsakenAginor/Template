@@ -8,28 +8,27 @@ namespace Source.Scripts.DI.Services.Game
         /// <summary>
         /// first argument time, second fixed delta
         /// </summary>
-        public event Action<float, float> TimeChanged;
+        public event Action<float, float> Tick;
 
         public float CurrentLevelTime { get; }
+
+        public float FixedDeltaTime { get; }
     }
 
     public class GameTimeService : MonoBehaviour, IGameTimeService
     {
         private float _levelTime = 0;
 
-        public event Action<float, float> TimeChanged;
+        public event Action<float, float> Tick;
 
         public float CurrentLevelTime => _levelTime;
+
+        public float FixedDeltaTime => Time.fixedDeltaTime;
 
         private void FixedUpdate()
         {
             _levelTime += Time.fixedDeltaTime;
-            TimeChanged?.Invoke(_levelTime, Time.fixedDeltaTime);
-        }
-
-        public void SetTime()
-        {
-            _levelTime = 1790f;
+            Tick?.Invoke(_levelTime, Time.fixedDeltaTime);
         }
     }
 }

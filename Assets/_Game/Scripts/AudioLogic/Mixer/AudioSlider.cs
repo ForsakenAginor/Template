@@ -3,11 +3,11 @@ using UnityEngine.UI;
 
 namespace Source.Scripts.AudioLogic.Mixer
 {
-    public class AudioSlider
+    public class AudioSlider : IDisposable
     {
-        private Slider _slider;
-        private AudioMixerHandler _mixerHandler;
-        private MixerGroups _group;
+        private readonly Slider _slider;
+        private readonly AudioMixerHandler _mixerHandler;
+        private readonly MixerGroups _group;
 
         public AudioSlider(Slider slider, AudioMixerHandler mixerHandler, MixerGroups group)
         {
@@ -19,7 +19,7 @@ namespace Source.Scripts.AudioLogic.Mixer
             _slider.onValueChanged.AddListener(ChangeVolume);
         }
 
-        ~AudioSlider()
+        public void Dispose()
         {
             _slider.onValueChanged.RemoveListener(ChangeVolume);
         }

@@ -9,6 +9,9 @@ namespace Source.Scripts.Utility.UI
     [RequireComponent(typeof(Button))]
     public class ButtonClickSoundHandler : MonoBehaviour, IPointerEnterHandler
     {
+        [SerializeField] private UIAudioType _click = UIAudioType.ButtonClick;
+        [SerializeField] private UIAudioType _highlight = UIAudioType.ButtonHighlight;
+
         private Button _button;
         private IUIAudioPlayer _audioPlayer;
 
@@ -21,7 +24,7 @@ namespace Source.Scripts.Utility.UI
         private void Awake()
         {
             _button = GetComponent<Button>();
-            _button.onClick.AddListener(OnButtonClick);            
+            _button.onClick.AddListener(OnButtonClick);
         }
 
         private void OnDestroy()
@@ -31,12 +34,12 @@ namespace Source.Scripts.Utility.UI
 
         private void OnButtonClick()
         {
-            _audioPlayer?.PlayButtonClick();
+            _audioPlayer?.Play(_click);
         }
 
         public void OnPointerEnter(PointerEventData _)
         {
-            _audioPlayer?.PlayButtonHighlight();
+            _audioPlayer?.Play(_highlight);
         }
     }
 }

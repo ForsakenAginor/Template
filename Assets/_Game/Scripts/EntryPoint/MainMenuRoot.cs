@@ -1,9 +1,10 @@
-using System.Collections.Generic;
+using System.Collections;
+using Cysharp.Threading.Tasks;
 using Source.Scripts.AudioLogic;
 using Source.Scripts.DI.Services.Boot;
 using Source.Scripts.General;
 using Source.Scripts.Localization;
-using Source.Scripts.SaveSystem;
+using Source.Scripts.SaveSystem.Services;
 using UnityEngine;
 using UnityEngine.UI;
 using Zenject;
@@ -18,27 +19,27 @@ namespace Source.Scripts.EntryPoint
         [Header("Localization")]
         [SerializeField] private Button _toEnglish;
         [SerializeField] private Button _toRussian;
-        private LanguageChanger _languageChanger;
 
-        [Header("Other")]
+        private LanguageChanger _languageChanger;
         private ISceneChanger _sceneChanger;
-        private SaveDataProvider _saveDataProvider;
-        private List<IDataSaveLoadService> _saveLoadServices = new();
+        private GameSaveService _gameSaveService;
+        private GameSaveRequestAggregator _saveRequests;
+        private bool _isLeaving;
 
         [Inject]
-        public void Construct(ISceneChanger sceneChanger, SaveDataProvider saveDataProvider)
+        public void Construct(ISceneChanger sceneChanger, GameSaveService gameSaveService,
+            GameSaveRequestAggregator saveRequests, LanguageChanger languageChanger)
         {
             _sceneChanger = sceneChanger;
-            _saveDataProvider = saveDataProvider;
-
-            _saveLoadServices.Add(_soundInitializer);
+            _gameSaveService = gameSaveService;
+            _saveRequests = saveRequests;
+            _languageChanger = languageChanger;
         }
 
-        private void Start()
+        private IEnumerator Start()
         {
-            _languageChanger = new(_saveDataProvider.PlayerSavedData);
-
-            LoadData();
+            yield return _gameSaveService.Load(destroyCancellationToken, _soundInitializer);
+            _saveRequests.Start();
 
             _toEnglish.onClick.AddListener(ChangeLanguageToEnglish);
             _toRussian.onClick.AddListener(ChangeLanguageToRussian);
@@ -50,34 +51,41 @@ namespace Source.Scripts.EntryPoint
 
         private void OnDestroy()
         {
+            _saveRequests?.Stop();
             _toEnglish.onClick.RemoveListener(ChangeLanguageToEnglish);
             _toRussian.onClick.RemoveListener(ChangeLanguageToRussian);
 
             _playButton.onClick.RemoveListener(OnPlayButtonClick);
         }
 
-        private void LoadData()
-        {
-            foreach (var service in _saveLoadServices)
-            {
-                service.Init(_saveDataProvider.PlayerSavedData);
-            }
-
-            foreach (var service in _saveLoadServices)
-            {
-                service.Load();
-            }
-        }
-
         private void OnPlayButtonClick()
         {
-            foreach (var service in _saveLoadServices)
-            {
-                service.Save();
-            }
+            if (_isLeaving)
+                return;
 
-            _saveDataProvider.Save();
-            _sceneChanger.LoadScene(Scenes.Game.ToString());
+            _isLeaving = true;
+            ChangeSceneAsync().Forget();
+        }
+
+        private async UniTask ChangeSceneAsync()
+        {
+            _saveRequests.Stop();
+
+            try
+            {
+                await _gameSaveService.SaveAndStopAsync();
+                _sceneChanger.LoadScene(Scenes.Game.ToString());
+            }
+            catch
+            {
+                if (this != null)
+                {
+                    _isLeaving = false;
+                    _saveRequests.Start();
+                }
+
+                throw;
+            }
         }
 
         private void ChangeLanguageToRussian()

@@ -5,23 +5,16 @@ namespace Source.Scripts.Utility
 {
     public abstract class Resource : IResource
     {
-        private int _maximum;
-        private ReactiveProperty<int> _amount;
+        private readonly int _maximum;
+        private readonly ReactiveProperty<int> _amount;
 
-        /// <summary>
-        /// Create Resource with "Maximum" equal to starting "amount" value
-        /// </summary>
-        /// <param name="amount"></param>
-        /// <exception cref="ArgumentOutOfRangeException"></exception>
-        public Resource(int amount)
+        public Resource(int amount) : this(amount, amount)
         {
-            _amount = amount >= 0 ? new(amount) : throw new ArgumentOutOfRangeException(nameof(amount));
-            _maximum = amount;
         }
-        
+
         public Resource(int amount, int maximum = int.MaxValue)
         {
-            _amount = amount >= 0 ? new() : throw new ArgumentOutOfRangeException(nameof(amount));
+            _amount = amount >= 0 ? new(amount) : throw new ArgumentOutOfRangeException(nameof(amount));
             _maximum = maximum >= amount ? maximum : throw new ArgumentOutOfRangeException(nameof(maximum));
         }
 
@@ -29,13 +22,27 @@ namespace Source.Scripts.Utility
 
         public int Maximum => _maximum;
 
+        public int Current => _amount.Value;
+
+        public void Set(int amount)
+        {
+            if (amount < 0)
+                throw new ArgumentOutOfRangeException(nameof(amount));
+
+            _amount.Value = Math.Min(amount, _maximum);
+
+            if (_amount.Value == 0)
+            {
+                DoOnResourceOver();
+            }
+        }
+
         public void Add(int amount)
         {
             if (amount <= 0)
                 throw new ArgumentOutOfRangeException(nameof(amount));
 
-            int temp = _amount.Value + amount;
-            _amount.Value = Math.Min(_maximum, temp);
+            _amount.Value += Math.Min(amount, _maximum - _amount.Value);
         }
 
         public bool TrySpent(int amount)
@@ -47,6 +54,10 @@ namespace Source.Scripts.Utility
                 return false;
 
             _amount.Value -= amount;
+
+            if (amount > 0)
+                OnAmountSpent();
+
             return true;
         }
 
@@ -62,11 +73,18 @@ namespace Source.Scripts.Utility
             {
                 DoOnResourceOver();
             }
+
+            if (spent > 0)
+                OnAmountSpent();
         }
 
         protected void CallResourceOver()
         {
             _amount.OnCompleted();
+        }
+
+        protected virtual void OnAmountSpent()
+        {
         }
 
         protected abstract void DoOnResourceOver();
